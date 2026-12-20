@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Orders - FastCart</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="container">
+  <h2 style="margin-bottom:14px">My Orders</h2>
+  <div id="box"></div>
+</main>
+<script src="js/api.js"></script>
+<script>
+  renderNav();
+  if (!getUser()) location.href = 'login.html?next=orders.html';
+  const STEPS = ['Pending', 'Processing', 'Out for Delivery', 'Delivered'];
+
+  async function load() {
+    const orders = await api('/orders/my');
+    const box = document.getElementById('box');
+    if (!orders.length) { box.innerHTML = '<p class="empty">You have no orders yet.</p>'; return; }
+    box.innerHTML = orders.map((o) => {
+      const at = STEPS.indexOf(o.status);
+      return `
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap">
+          <b>Order #${o._id.slice(-6).toUpperCase()}</b>
+          <span>${new Date(o.createdAt).toLocaleDateString()}</span>
+          <b>${money(o.total)}</b>
+        </div>
+        <div class="steps">
+          ${STEPS.map((s, i) => `<div class="step ${i <= at ? 'done' : ''}"><div class="dot"></div>${s}</div>`).join('')}
+        </div>
+        <button class="light" onclick="document.getElementById('d${o._id}').classList.toggle('hidden')">View Details</button>
+        <div id="d${o._id}" class="hidden" style="margin-top:10px">
+          ${o.items.map((i) => `<div class="row"><div class="grow">${esc(i.name)} × ${i.quantity}</div>${money(i.price * i.quantity)}</div>`).join('')}
+          <p>Delivery fee: ${money(o.deliveryFee)}</p>
+          <p>Address: ${esc(o.address)} | Phone: ${esc(o.phone)}</p>
+          <p>Payment: ${esc(o.paymentMethod)}</p>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  load();
+</script>
+</body>
+</html>

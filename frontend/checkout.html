@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout - FastCart</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="container">
+  <div id="box" class="panel"></div>
+</main>
+<script src="js/api.js"></script>
+<script>
+  renderNav();
+  if (!getUser()) location.href = 'login.html?next=checkout.html';
+
+  function draw() {
+    const cart = getCart();
+    const box = document.getElementById('box');
+    if (!cart.length) { box.innerHTML = '<p class="empty">Your cart is empty.</p>'; return; }
+    const sub = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+    box.innerHTML = `
+      <h2>Checkout</h2><br>
+      <p id="err" class="error"></p>
+      <h3>Delivery Details</h3>
+      <div class="form-grid">
+        <textarea id="address" rows="3" placeholder="Delivery address"></textarea>
+        <input id="phone" placeholder="Contact number">
+      </div>
+      <h3>Payment</h3>
+      <p><label><input type="radio" checked> Cash on Delivery</label></p><br>
+      <h3>Order Summary</h3>
+      ${cart.map((i) => `<div class="row"><div class="grow">${esc(i.name)} × ${i.quantity}</div><b>${money(i.price * i.quantity)}</b></div>`).join('')}
+      <div class="row"><div class="grow">Subtotal</div><b>${money(sub)}</b></div>
+      <div class="row"><div class="grow">Delivery Fee</div><b>${money(DELIVERY_FEE)}</b></div>
+      <div class="row"><div class="grow"><b>Total</b></div><b>${money(sub + DELIVERY_FEE)}</b></div><br>
+      <button onclick="place()">Place Order</button>`;
+  }
+
+  async function place() {
+    const address = document.getElementById('address').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const err = document.getElementById('err');
+    if (!address || !phone) { err.textContent = 'Please enter your address and contact number.'; return; }
+    try {
+      const order = await api('/orders', 'POST', {
+        items: getCart().map((i) => ({ productId: i.id, quantity: i.quantity })),
+        address, phone
+      });
+      saveCart([]);
+      document.getElementById('box').innerHTML = `
+        <div class="empty">
+          <h2 style="color:#2e7d32">✅ Order placed successfully!</h2><br>
+          <p>Your order ID is <b>#${order._id.slice(-6).toUpperCase()}</b></p>
+          <p>Total to pay on delivery: <b>${money(order.total)}</b></p><br>
+          <button onclick="location.href='orders.html'">Track My Order</button>
+        </div>`;
+    } catch (e) { err.textContent = e.message; }
+  }
+  draw();
+</script>
+</body>
+</html>

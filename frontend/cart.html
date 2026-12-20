@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cart - FastCart</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="container">
+  <h2 style="margin-bottom:14px">Your Cart</h2>
+  <div id="box" class="panel"></div>
+</main>
+<script src="js/api.js"></script>
+<script>
+  renderNav();
+
+  function draw() {
+    const cart = getCart();
+    const box = document.getElementById('box');
+    if (!cart.length) {
+      box.innerHTML = '<p class="empty">Your cart is empty. <a href="index.html"><b>Start shopping</b></a></p>';
+      return;
+    }
+    let total = 0;
+    const rows = cart.map((i, idx) => {
+      const sub = i.price * i.quantity;
+      total += sub;
+      return `
+        <div class="row">
+          <img src="${esc(imgOf(i))}" alt="">
+          <div class="grow"><b>${esc(i.name)}</b><br>${money(i.price)} each</div>
+          <div class="qty">
+            <button onclick="chg(${idx}, -1)">−</button><span>${i.quantity}</span><button onclick="chg(${idx}, 1)">+</button>
+          </div>
+          <b style="width:90px;text-align:right">${money(sub)}</b>
+          <button class="danger" onclick="rm(${idx})">Remove</button>
+        </div>`;
+    }).join('');
+    box.innerHTML = rows + `
+      <div style="text-align:right;margin-top:16px">
+        <p style="font-size:20px">Total: <b>${money(total)}</b></p>
+        <small>Delivery fee is added at checkout</small><br><br>
+        <button onclick="location.href='checkout.html'">Proceed to Checkout</button>
+      </div>`;
+  }
+
+  function chg(idx, d) {
+    const cart = getCart();
+    const it = cart[idx];
+    if (it.quantity + d > it.stock) { toast('Only ' + it.stock + ' in stock'); return; }
+    it.quantity += d;
+    if (it.quantity < 1) cart.splice(idx, 1);
+    saveCart(cart); draw();
+  }
+  function rm(idx) { const c = getCart(); c.splice(idx, 1); saveCart(c); draw(); }
+  draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login - FastCart</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<div class="panel auth-box">
+  <div class="tabs">
+    <button id="tLogin" onclick="mode('login')">Login</button>
+    <button id="tReg" class="light" onclick="mode('register')">Register</button>
+  </div>
+  <p id="err" class="error"></p>
+  <input id="name" placeholder="Full name" class="hidden">
+  <input id="email" type="email" placeholder="Email address">
+  <input id="password" type="password" placeholder="Password">
+  <button class="full" id="go" onclick="submitForm()">Login</button>
+</div>
+<script src="js/api.js"></script>
+<script>
+  renderNav();
+  let current = 'login';
+
+  function mode(m) {
+    current = m;
+    document.getElementById('name').classList.toggle('hidden', m === 'login');
+    document.getElementById('go').textContent = m === 'login' ? 'Login' : 'Create Account';
+    document.getElementById('tLogin').className = m === 'login' ? '' : 'light';
+    document.getElementById('tReg').className = m === 'register' ? '' : 'light';
+    document.getElementById('err').textContent = '';
+  }
+
+  async function submitForm() {
+    const err = document.getElementById('err');
+    err.textContent = '';
+    const body = {
+      email: document.getElementById('email').value.trim(),
+      password: document.getElementById('password').value
+    };
+    if (current === 'register') body.name = document.getElementById('name').value.trim();
+    try {
+      const data = await api('/auth/' + current, 'POST', body);
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      const next = new URLSearchParams(location.search).get('next');
+      if (data.user.role === 'admin') location.href = 'admin.html';
+      else location.href = next && /^[a-z]+\.html$/.test(next) ? next : 'index.html';
+    } catch (e) { err.textContent = e.message; }
+  }
+</script>
+</body>
+</html>

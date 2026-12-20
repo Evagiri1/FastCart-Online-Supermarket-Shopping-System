@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FastCart</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<section class="hero">
+  <h1>Good Things. Right Here.</h1>
+  <p>Freshness &amp; more, delivered to you.</p>
+</section>
+<main class="container">
+  <div class="toolbar">
+    <input id="search" type="text" placeholder="Search products...">
+    <input id="min" type="number" min="0" placeholder="Min Rs." style="width:110px">
+    <input id="max" type="number" min="0" placeholder="Max Rs." style="width:110px">
+    <select id="sort">
+      <option value="">Sort by</option>
+      <option value="price_asc">Price: Low to High</option>
+      <option value="price_desc">Price: High to Low</option>
+      <option value="popular">Popularity</option>
+    </select>
+  </div>
+  <div id="cats" class="chips"></div>
+  <div id="grid" class="grid"></div>
+  <p id="empty" class="empty hidden"></p>
+</main>
+<script src="js/api.js"></script>
+<script>
+  renderNav();
+  let category = '';
+  let list = [];
+  let timer;
+
+  function drawCats() {
+    const all = ['All', ...CATEGORIES];
+    document.getElementById('cats').innerHTML = all.map((c) =>
+      `<span class="chip ${(c === 'All' ? '' : c) === category ? 'active' : ''}" onclick="pick('${c}')">${c}</span>`
+    ).join('');
+  }
+  function pick(c) { category = c === 'All' ? '' : c; drawCats(); load(); }
+
+  async function load() {
+    const q = new URLSearchParams();
+    if (category) q.set('category', category);
+    const s = document.getElementById('search').value.trim();
+    if (s) q.set('search', s);
+    if (document.getElementById('min').value) q.set('minPrice', document.getElementById('min').value);
+    if (document.getElementById('max').value) q.set('maxPrice', document.getElementById('max').value);
+    if (document.getElementById('sort').value) q.set('sort', document.getElementById('sort').value);
+
+    list = await api('/products?' + q);
+    const filtering = s || document.getElementById('min').value || document.getElementById('max').value;
+    const empty = document.getElementById('empty');
+    empty.classList.toggle('hidden', list.length > 0);
+    empty.textContent = filtering
+      ? 'No matching products found.'
+      : 'No products are available in this category yet.';
+
+    document.getElementById('grid').innerHTML = list.map((p) => `
+      <div class="card">
+        <a href="product.html?id=${p._id}">
+          <img src="${esc(imgOf(p))}" alt="">
+          <h3>${esc(p.name)}</h3>
+        </a>
+        <span class="price">${money(p.price)}</span>
+        ${p.stock > 0
+          ? `<button onclick="quickAdd('${p._id}')">Add to Cart</button>`
+          : '<span class="badge out">Out of Stock</span>'}
+      </div>`).join('');
+  }
+
+  function quickAdd(id) { addToCart(list.find((p) => p._id === id), 1); }
+
+  ['search', 'min', 'max'].forEach((id) =>
+    document.getElementById(id).addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 300); }));
+  document.getElementById('sort').addEventListener('change', load);
+
+  drawCats();
+  load();
+</script>
+</body>
+</html>

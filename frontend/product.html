@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product - FastCart</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="container"><div id="box" class="panel detail"></div></main>
+<script src="js/api.js"></script>
+<script>
+  renderNav();
+  let product, qty = 1;
+
+  async function load() {
+    const id = new URLSearchParams(location.search).get('id');
+    try { product = await api('/products/' + id); }
+    catch { document.getElementById('box').innerHTML = '<p class="empty">Product not found.</p>'; return; }
+    draw();
+  }
+
+  function draw() {
+    const p = product;
+    document.getElementById('box').innerHTML = `
+      <img src="${esc(imgOf(p))}" alt="">
+      <div class="info">
+        <h1>${esc(p.name)}</h1>
+        <span class="price" style="font-size:24px">${money(p.price)}</span>
+        <span class="badge ${p.stock > 0 ? 'in' : 'out'}">${p.stock > 0 ? 'In Stock (' + p.stock + ' available)' : 'Out of Stock'}</span>
+        <p>${esc(p.description)}</p>
+        <p><small>Category: ${esc(p.category)}</small></p>
+        ${p.stock > 0 ? `
+          <div class="qty">
+            <button onclick="chg(-1)">−</button><b>${qty}</b><button onclick="chg(1)">+</button>
+          </div>
+          <button onclick="addToCart(product, qty)">Add to Cart</button>` : ''}
+      </div>`;
+  }
+
+  function chg(d) {
+    qty = Math.min(Math.max(1, qty + d), product.stock);
+    draw();
+  }
+  load();
+</script>
+</body>
+</html>
